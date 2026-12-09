@@ -27,6 +27,7 @@ enum class AIMoveReason
 	ForwardOffBall,
 	ReceivePass,
 	Support,
+	Wide,
 	BallOwner,
 	ManualControl,
 	FreeBallChase
@@ -140,6 +141,7 @@ inline const char* ToString(AIMoveReason reason)
 	case AIMoveReason::ForwardOffBall: return "ForwardOffBall";
 	case AIMoveReason::ReceivePass:    return "ReceivePass";
 	case AIMoveReason::Support:        return "Support";
+	case AIMoveReason::Wide:        return "Wide";
 	case AIMoveReason::BallOwner:      return "BallOwner";
 	case AIMoveReason::ManualControl:  return "ManualControl";
 	case AIMoveReason::FreeBallChase:  return "FreeBallChase";

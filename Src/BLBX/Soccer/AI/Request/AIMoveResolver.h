@@ -97,6 +97,7 @@ public:
 	void ResolveAndExecute(
 		std::vector<std::unique_ptr<SoccerPlayer>>& players,
 		int controlledIndex,
+		bool m_autoPlay,
 		float elapsedTime);
 	
 	const std::vector<AIPlayerMoveDebug>& GetDebugInfos() const

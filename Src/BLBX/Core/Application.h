@@ -23,7 +23,13 @@
 extern LRESULT ImGui_ImplWin32_WndProcHandler(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam);
 #endif
 
+
+#if _DEBUG
 CONST BOOL FULLSCREEN{ FALSE };
+#else
+CONST BOOL FULLSCREEN{ TRUE };
+#endif
+
 CONST LPCWSTR APPLICATION_NAME{ L"FFBD" };
 
 class Framework
@@ -72,18 +78,6 @@ private:
 			frames = 0;
 			time_tlapsed += 1.0f;
 		}
-
-		/*	if (++frames, (tictoc.time_stamp() - elapsed_time) >= 1.0f)
-			{
-				float fps = static_cast<float>(frames);
-				std::wostringstream outs;
-				outs.precision(6);
-				outs << APPLICATION_NAME << L" : FPS : " << fps << L" / " << L"Frame Time : " << 1000.0f / fps << L" (ms)";
-				SetWindowTextW(hwnd, outs.str().c_str());
-
-				frames = 0;
-				elapsed_time += 1.0f;
-			}*/
 	}
 
 public:
@@ -101,4 +95,6 @@ private:
 	int rasterState = 0;
 
 	HDC m_hDC;
+
+	bool m_showDebug = false;
 };

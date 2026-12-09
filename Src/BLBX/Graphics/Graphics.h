@@ -59,6 +59,8 @@ public:
 	//Rasterizer
 	void SetRasterizerState(UINT index);
 
+	void SetFullScreen(bool fullscreen);
+
 	// ƒXƒNƒŠ[ƒ“•æ“¾
 	float GetScreenWidth() const { return m_screenWidth; }
 
@@ -108,6 +110,7 @@ private:
 
 	float	m_screenWidth = 0;
 	float	m_screenHeight = 0;
+	Microsoft::WRL::ComPtr<ID3D11Texture2D> m_depthBuffer;
 
 
 	std::mutex mutex;

@@ -6,13 +6,15 @@ void FreeBallAI::Initialize()
 }
 
 void FreeBallAI::SubmitRequests(
-	int TeamNumber, 
-	const BlackBoard& blackboard, 
-	std::vector<std::unique_ptr<SoccerPlayer>>& players, 
-	const std::vector<int>& markTargets, 
+	const AIContext& context,
 	AIMoveResolver& resolver, 
 	float elapsedTime)
 {
+	int TeamNumber = context.TeamNumber;
+	const auto& blackboard = context.blackboard;
+	auto& players = context.players;
+	const auto& markTargets = context.markTargets;
+
 	const int OwnerIndex = blackboard.Get<int>(BallKeys::OwnerIndex).value_or(-1);
 
 	const int passTarget = blackboard.Get<int>(BallKeys::PassTarget).value_or(-1);

@@ -1,6 +1,9 @@
 #pragma once
 
 #include <memory>
+#include <string>
+#include <unordered_map>
+
 #include "GameObject.h"
 
 #include "Resource/Model/GltfModel.h"
@@ -18,9 +21,15 @@ public:
 		return m_model.get();
 	}
 
+	// アプリ終了時に共有モデルを解放
+	static void ClearCache();
+
 protected:
 	void LoadModel(const char* filename, bool batching);
 
 protected:
 	std::shared_ptr<GltfModel> m_model;
+
+private:
+	inline static std::unordered_map<std::string,std::shared_ptr<GltfModel>> modelCache;
 };

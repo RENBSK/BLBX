@@ -2,9 +2,19 @@
 
 #include <DirectXMath.h>
 
+#include <optional>
+
+
 class SoccerPlayer;
 class SoccerBall;
 class DribbleController;
+
+struct ControllerInfo
+{
+	const SoccerPlayer* passTarget = nullptr;
+	DirectX::XMFLOAT3 GoalPos = {};
+	std::optional<DirectX::XMFLOAT3> receivePos;
+};
 
 class PlayerController
 {
@@ -13,9 +23,8 @@ public:
 	bool Update(
 		SoccerPlayer& player,
 		SoccerBall& ball,
-		const SoccerPlayer* passTarget,
 		DribbleController& dribble,
-		const DirectX::XMFLOAT3 GoalPos,
+		ControllerInfo& info,
 		float elapsedTime);
 
 	//“ü—Í•ûŒü‚ğæ‚é
@@ -26,4 +35,19 @@ public:
 private:
 	float m_passSpeed=10.0f;
 	float m_shootSpeed=10.0f;
+
+	bool m_isThroughPass = false;
+
+private:
+	// ©“®ó‚¯æ‚è‚ÌŒvZŒ‹‰Ê‚ğ•\¦‚·‚é‚½‚ß‚Ìî•ñ
+	struct ReceiveDebug
+	{
+		bool active = false;
+
+		DirectX::XMFLOAT3 receivePos{};
+		DirectX::XMFLOAT3 toReceive{};
+		DirectX::XMFLOAT3 moveDirection{};
+	};
+
+	ReceiveDebug m_receiveDebug;
 };

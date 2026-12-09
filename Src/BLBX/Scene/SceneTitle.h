@@ -43,9 +43,11 @@ private:
 	int m_ShootCount = 0;
 	float m_shootTimer = 0.0f;
 
-	float m_spriteX = 0.0f;
-	float m_spriteY = 0.0f;
+	float m_spriteX[2] = {};
+	float m_spriteY[2] = {};
 
-	float m_spriteW = 0.0f;
-	float m_spriteH = 0.0f;
+	float m_spriteW[2] = {};
+	float m_spriteH[2] = {};
+
+	float m_alpha = 0.0f;
 };

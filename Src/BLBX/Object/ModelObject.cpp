@@ -8,7 +8,7 @@
 
 #include <unordered_map>
 #include <memory>
-#include <string>
+
 
 ModelObject::~ModelObject()
 {
@@ -39,15 +39,14 @@ void ModelObject::Render()
 	m_model->render(Graphics::Instance().GetContext(), world);
 }
 
+void ModelObject::ClearCache()
+{
+	modelCache.clear();
+}
+
 void ModelObject::LoadModel(const char* filename, bool batching)
 {
 	Finalize();
-
-	// 生成済みモデルを共有するためのキャッシュ
-	static std::unordered_map<
-		std::string,
-		std::shared_ptr<GltfModel>
-	> modelCache;
 
 	// 同じファイルでもバッチング設定が違えば別モデル
 	std::string key = std::string(filename)

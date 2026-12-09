@@ -7,7 +7,7 @@ class ImGuiRenderer
 {
 public:
 	// èâä˙âª
-	static void Initialize(HWND hWnd, ID3D11Device* device, ID3D11DeviceContext* dc);
+	static void Initialize(HWND hWnd, ID3D11Device* device, ID3D11DeviceContext* dc,bool fullscreen);
 
 	// èIóπâª
 	static void Finalize();
