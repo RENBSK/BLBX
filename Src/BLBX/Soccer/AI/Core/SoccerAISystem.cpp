@@ -8,6 +8,7 @@
 #include "Soccer/AI/Modules/Attack/AttackSupportAI.h"
 #include "Soccer/AI/Modules/Attack/AttackWideAI.h"
 #include "Soccer/AI/Modules/FreeBall/FreeBallAI.h"
+#include "Soccer/AI/Modules/Attack/BallOwner/Dribble/DribbleAI.h"
 #include "Graphics/Camera/Camera.h"
 
 #include <algorithm>
@@ -23,32 +24,27 @@ void SoccerAISystem::Initialize(int playerCount)
 {
 	//前のModulesを消す
 	m_modules.clear();
-
 	//前回のチーム情報を初期化
 	m_allyTeamBB = BlackBoard{};
 	m_enemyTeamBB = BlackBoard{};
-
+	//それぞれのゴール位置
 	const DirectX::XMFLOAT3 team0Goal{ 0.0f, 0.0f, 10.45f };
 	const DirectX::XMFLOAT3 team1Goal{ 0.0f, 0.0f, -10.7f };
-
 	// チーム0
 	m_allyTeamBB.Set(TeamKeys::GoalPosition, team0Goal);
 	m_allyTeamBB.Set(TeamKeys::DefendGoalPosition, team1Goal);
-
 	// チーム1
 	m_enemyTeamBB.Set(TeamKeys::GoalPosition, team1Goal);
 	m_enemyTeamBB.Set(TeamKeys::DefendGoalPosition, team0Goal);
-
 	//選手ごとの要求・行動状態を用意
 	m_moveResolver.Initialize(playerCount);
-
 	//Module1に登録
 	m_modules.emplace_back(std::make_unique<DefenderAI>());
 	m_modules.emplace_back(std::make_unique<CoverAI>());
 	m_modules.emplace_back(std::make_unique<AttackAupportAI>());
 	m_modules.emplace_back(std::make_unique<AttackWideAI>());
 	m_modules.emplace_back(std::make_unique<FreeBallAI>());
-
+	m_modules.emplace_back(std::make_unique<DribbleAI>());
 	//登録したModulesの初期化
 	for (auto& module : m_modules)
 	{
@@ -56,10 +52,50 @@ void SoccerAISystem::Initialize(int playerCount)
 		{
 			continue;
 		}
-
 		module->Initialize();
 	}
+}
 
+void SoccerAISystem::Reset(int playerCount)
+{
+	//前回のチーム情報を初期化
+	m_allyTeamBB = BlackBoard{};
+	m_enemyTeamBB = BlackBoard{};
+	//それぞれのゴール位置
+	const DirectX::XMFLOAT3 team0Goal{ 0.0f, 0.0f, 10.45f };
+	const DirectX::XMFLOAT3 team1Goal{ 0.0f, 0.0f, -10.7f };
+	// チーム0
+	m_allyTeamBB.Set(TeamKeys::GoalPosition, team0Goal);
+	m_allyTeamBB.Set(TeamKeys::DefendGoalPosition, team1Goal);
+	// チーム1
+	m_enemyTeamBB.Set(TeamKeys::GoalPosition, team1Goal);
+	m_enemyTeamBB.Set(TeamKeys::DefendGoalPosition, team0Goal);
+	//選手ごとの要求・行動状態を用意
+	m_moveResolver.Initialize(playerCount);
+	//渡されていた役割をリセット
+	m_MetaAI.Reset(playerCount);
+	//登録したModulesの初期化
+	for (auto& module : m_modules)
+	{
+		if (!module)
+		{
+			continue;
+		}
+		module->Reset();
+	}
+}
+
+bool SoccerAISystem::IsBallOwnerMove(int playerIndex) const
+{
+	const auto& infos = m_moveResolver.GetDebugInfos();
+
+	if (playerIndex < 0 || playerIndex >= static_cast<int>(infos.size()))
+	{
+		return false;
+	}
+
+	const auto& move = infos[playerIndex];
+	return move.hasFinalMove && move.finalReason == AIMoveReason::BallOwner;
 }
 
 void SoccerAISystem::Update(
@@ -83,11 +119,22 @@ void SoccerAISystem::Update(
 	if (m_enableMeta)
 	{
 		m_MetaAI.Update(sharedBB, m_allyTeamBB, m_enemyTeamBB, players, elapsedTime);
+	
 	}
 	//両チームについて、各Moduleから要求する
 	for (int teamNumber = 0; teamNumber < 2; ++teamNumber)
 	{
+		//チームナンバーで渡すブラックボードを変える
 		const BlackBoard& teamBB = teamNumber == 0 ? m_allyTeamBB : m_enemyTeamBB;
+		
+		const AIContext context
+		{
+			teamNumber,
+			teamBB,
+			players,
+			m_MetaAI.GetMarkTargets(),
+			ball->GetPitchBounds()
+		};
 
 		for (auto& module : m_modules)
 		{
@@ -95,22 +142,16 @@ void SoccerAISystem::Update(
 			{
 				continue;
 			}
-
-			module->SubmitRequests(
-				teamNumber,
-				teamBB,
-				players,
-				m_MetaAI.GetMarkTargets(),
-				m_moveResolver,
-				elapsedTime);
+			//それぞれのAIモジュールの関数を呼ぶ
+			module->SubmitRequests(context, m_moveResolver, elapsedTime);
 		}
 	}
 	//操作プレイヤーを取得
 	const int controlledIndex = sharedBB.Get<int>(PlayerKeys::ControlledIndex).value_or(-1);
 	//要求を選択して移動を実行
 	//操作対象の番号も渡して、二重更新を防ぐ
-	m_moveResolver.ResolveAndExecute(players, controlledIndex, elapsedTime);
-
+	bool autoPlay = sharedBB.Get<bool>(PlayerKeys::AutoPlay).value_or(false);
+	m_moveResolver.ResolveAndExecute(players, controlledIndex, autoPlay, elapsedTime);
 }
 
 void SoccerAISystem::UpdateSharedBlackBoard(const std::vector<std::unique_ptr<SoccerPlayer>>& players, const SoccerBall& ball, BlackBoard& sharedBB)
@@ -137,13 +178,42 @@ void SoccerAISystem::DrawImGui()
 
 	ImGui::Separator();
 
-	DrawRequestImGui();
+	if (!ImGui::BeginTabBar("AIDebugTabs"))
+	{
+		return;
+	}
 
-	m_MetaAI.DrawImGui(m_allyTeamBB, m_enemyTeamBB);
+	if (ImGui::BeginTabItem(u8"チームの役割分担###Team"))
+	{
+		ImGui::PushID("Team");
 
-	ImGui::Separator();
+		m_MetaAI.DrawImGui(
+			m_allyTeamBB,
+			m_enemyTeamBB);
 
-	DrawModulesImGui();
+		ImGui::PopID();
+		ImGui::EndTabItem();
+	}
+
+	if (ImGui::BeginTabItem(u8"各AIの動き・設定###Modules"))
+	{
+		ImGui::PushID("Modules");
+		DrawModulesImGui();
+		ImGui::PopID();
+
+		ImGui::EndTabItem();
+	}
+
+	if (ImGui::BeginTabItem(u8"移動要求の確認###Requests"))
+	{
+		ImGui::PushID("Requests");
+		DrawRequestImGui();
+		ImGui::PopID();
+
+		ImGui::EndTabItem();
+	}
+
+	ImGui::EndTabBar();
 #endif
 }
 
@@ -164,7 +234,8 @@ void SoccerAISystem::DrawDebugOverlay(
 #ifdef USE_IMGUI
 	if (!m_showRoleLabels &&
 		!m_showMoveTargets &&
-		!m_showRequestTargets)
+		!m_showRequestTargets &&
+		!m_showCoverCandidates)
 	{
 		return;
 	}
@@ -224,6 +295,55 @@ void SoccerAISystem::DrawDebugOverlay(
 
 			return true;
 		};
+
+	if (m_showCoverCandidates)
+	{
+		for (const auto& module : m_modules)
+		{
+			const auto* coverAI = dynamic_cast<const CoverAI*>(module.get());
+			if (!coverAI || !coverAI->isEnabled())
+			{
+				continue;
+			}
+
+			for (int team = 0; team < 2; ++team)
+			{
+				const auto& candidates = coverAI->GetCandidates(team);
+
+				float bestUtility = 0.0f;
+				for (const auto& candidate : candidates)
+				{
+					bestUtility = (std::max)(bestUtility, candidate.utility);
+				}
+
+				for (const auto& candidate : candidates)
+				{
+					ImVec2 screen;
+					if (!ToScreen(candidate.position, screen))
+					{
+						continue;
+					}
+
+					ImU32 color = IM_COL32(150, 150, 150, 170);
+					if (candidate.coverage >= 0.70f)
+					{
+						color = IM_COL32(190, 255, 70, 255);
+					}
+					else if (candidate.coverage >= 0.30f)
+					{
+						color = IM_COL32(80, 220, 255, 230);
+					}
+
+					draw->AddCircleFilled(screen, 4.0f, color);
+
+					if (bestUtility > 0.0f && candidate.utility == bestUtility)
+					{
+						draw->AddCircle(screen, 7.0f, IM_COL32(255, 255, 255, 255), 16, 1.5f);
+					}
+				}
+			}
+		}
+	}
 
 	// 目標位置の円と、そこまでの線を描く
 	auto DrawTarget = [&](
@@ -569,7 +689,7 @@ void SoccerAISystem::DrawDebugOverlay(
 void SoccerAISystem::DrawRequestImGui()
 {
 #ifdef USE_IMGUI
-	if (!ImGui::CollapsingHeader("Move requests"))
+	if (!ImGui::CollapsingHeader(u8"選手ごとの移動要求###Move requests"))
 	{
 		return;
 	}
@@ -601,7 +721,7 @@ void SoccerAISystem::DrawRequestImGui()
 		if (ImGui::TreeNodeEx(
 			"PlayerRequests",
 			flags,
-			"Player %d (%d requests)",
+			u8"選手 %d：要求 %d件",
 			i,
 			static_cast<int>(info.requests.size())))
 		{
@@ -620,20 +740,26 @@ void SoccerAISystem::DrawViewImGui()
 {
 #ifdef USE_IMGUI
 	ImGui::Checkbox(
-		"Role labels / arrows",
+		u8"役割名と担当関係を表示###Role labels / arrows",
 		&m_showRoleLabels);
 
 	ImGui::Checkbox(
-		"Final move targets",
+		u8"最終的な移動先を表示###Final move targets",
 		&m_showMoveTargets);
 
 	ImGui::Checkbox(
-		"Base / Soft targets",
+		u8"カバー候補地を表示###ShowCoverCandidates",
+		&m_showCoverCandidates);
+
+	ImGui::Checkbox(
+		u8"基本位置と補正位置を表示###Base / Soft targets",
 		&m_showRequestTargets);
 
 	ImGui::InputInt(
-		"Detail player (-1 = all)",
+		u8"確認する選手（-1は全員）###Detail player (-1 = all)",
 		&m_debugPlayerIndex);
+
+
 
 	const int lastIndex =
 		static_cast<int>(
@@ -643,7 +769,7 @@ void SoccerAISystem::DrawViewImGui()
 		m_debugPlayerIndex, -1, lastIndex);
 
 	ImGui::Checkbox(
-		"Enable Meta",
+		u8"チームの役割判断を有効化###Enable Meta",
 		&m_enableMeta);
 #endif
 }
@@ -834,4 +960,6 @@ void SoccerAISystem::DrawTableImGui(const AIPlayerMoveDebug& info)
 	ImGui::EndTable();
 #endif
 }
+
+
 

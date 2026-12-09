@@ -36,6 +36,7 @@ void SoccerPlayer::Initialize()
 
     m_passKicked = false;
     m_animationPaused = false;
+    m_throughPassTime = 0.15f;
 }
 
 void SoccerPlayer::Finalize()
@@ -137,6 +138,37 @@ void SoccerPlayer::Move(const DirectX::XMFLOAT3& move)
 	m_transform.position.z += scaleMove.z;
 }
 
+void SoccerPlayer::ResetPlayer()
+{
+    m_animationState = PlayerAnimationState::Idle;
+    m_animationTime = 0.0f;
+
+    m_autoAnimation = true;
+
+    m_animationFinished = false;
+
+    //アニメーションブレンド
+    m_blendTime = 0.0f;
+    m_blendDuration = 0.0f;
+    m_isBlending = false;
+
+    m_animationPaused = false;
+
+    //プレイヤー移動速度
+    m_movementSpeed = 0.0f;
+    //ボール保持
+    m_hasBall = false;
+
+    m_passKicked = false;
+
+    //パス位置を保存
+    m_targetPassPos={};
+
+    m_Playermovement = PlayerMovement{};
+    m_movementSpeed = 0.0f;
+}
+
+//いずれは左右の足を対応
 bool SoccerPlayer::Pass(
     SoccerBall& ball, 
     const DirectX::XMFLOAT3& targetPosition, 
@@ -174,8 +206,73 @@ bool SoccerPlayer::Pass(
 
     const float scale = passSpeed / distance;
 
+    m_targetPassPos = targetPosition;
+
     ball.Kick({ dx * scale,0.0f,dz * scale });
     m_passKicked = true;
+    return true;
+}
+
+bool SoccerPlayer::ThroughPass(
+    SoccerBall& ball, 
+    const SoccerPlayer* target,
+    float passSpeed)
+{
+    if (passSpeed <= 0.0f)
+    {
+        return false;
+    }
+
+    DirectX::XMFLOAT3 targetPosition = target->GetPosition();
+
+    const DirectX::XMFLOAT3 receiveVec = target->GetVelocity();
+
+    const DirectX::XMFLOAT3 BallPos = ball.GetPosition();
+    float TotargetX = targetPosition.x - BallPos.x;
+    float TotargetZ = targetPosition.z - BallPos.z;
+
+    const float distance = std::sqrt(TotargetX * TotargetX + TotargetZ * TotargetZ);
+
+    if (distance < 0.00001f)
+    {
+        return false;
+    }
+
+    //到達時間 
+    float arrivalTime = distance / passSpeed + m_throughPassTime;
+    DirectX::XMFLOAT3 passTargetPos =
+    {
+        targetPosition.x + receiveVec.x * arrivalTime,
+        targetPosition.y,
+        targetPosition.z + receiveVec.z * arrivalTime
+    };
+
+    if (GetAnimationState() != PlayerAnimationState::Pass_Right)
+    {
+        ChangeAnimation(PlayerAnimationState::Pass_Right, false);
+        m_passKicked = false;
+    }
+
+    float dx = passTargetPos.x - BallPos.x;
+    float dz = passTargetPos.z - BallPos.z;
+
+    const float length = std::sqrt(dx * dx + dz * dz);
+
+    //仮でアニメションの35%で蹴る
+    constexpr float kickPhase = 0.30f;
+
+    if (GetAnimationPhase() < kickPhase || m_passKicked)
+    {
+        return false;
+    }
+
+    const float scale = passSpeed / length;
+
+    m_targetPassPos = passTargetPos;
+
+    ball.Kick({ dx * scale,0.0f,dz * scale });
+    m_passKicked = true;
+
     return true;
 }
 

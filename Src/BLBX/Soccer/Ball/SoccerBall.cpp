@@ -222,19 +222,19 @@ void SoccerBall::BounceOffWalls()
         m_transform.position.y <= 1.44f;
 
     //左右の壁
-    if ((m_transform.position.x > maxX && m_velocity.x > minZ) ||
-        (m_transform.position.x < minX && m_velocity.x < minZ))
+    if ((m_transform.position.x > m_pitchBounds.maxX && m_velocity.x > m_pitchBounds.minZ) ||
+        (m_transform.position.x < m_pitchBounds.minX && m_velocity.x < m_pitchBounds.minZ))
     {
         m_velocity.x = -m_velocity.x * m_restitution;
     }
 
-    m_transform.position.x = std::clamp(m_transform.position.x, minX, maxX);
+    m_transform.position.x = std::clamp(m_transform.position.x, m_pitchBounds.minX, m_pitchBounds.maxX);
 
 
     // ゴールの外なら、通常の奥の壁で反射
-    if (m_transform.position.z > maxZ && !insideGoal)
+    if (m_transform.position.z > m_pitchBounds.maxZ && !insideGoal)
     {
-        m_transform.position.z = maxZ;
+        m_transform.position.z = m_pitchBounds.maxZ;
 
         if (m_velocity.z > 0.0f)
         {
@@ -242,11 +242,11 @@ void SoccerBall::BounceOffWalls()
         }
     }
     // ゴール内なら奥へ通し、ネット奥の壁で止める
-    else if (m_transform.position.z > 10.8f)
+    else if (m_transform.position.z > m_pitchBounds.maxZ)
     {
-        m_transform.position.z = 10.8f;
+        m_transform.position.z = m_pitchBounds.maxZ;
 
-        if (m_velocity.z > 0.0f)
+        if (m_velocity.z > m_pitchBounds.minZ)
         {
             m_velocity.z = -m_velocity.z * m_restitution;
         }

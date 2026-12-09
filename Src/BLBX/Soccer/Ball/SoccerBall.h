@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Object/ModelObject.h"
+#include "PitchBounds.h"
 
 
 class SoccerBall:public ModelObject
@@ -14,7 +15,6 @@ public:
 	void Update(float elapsedTime) override;
 	void Render() override;
 	void DrawImGui() override;
-
 	//物理処理
 	void BounceOffWalls();
 	//ゴール
@@ -31,11 +31,18 @@ public:
 	{
 		return m_velocity;
 	}
+	//コート範囲を取得
+	PitchBounds& GetPitchBounds()
+	{
+		return m_pitchBounds;
+	}
 private:
+	PitchBounds m_pitchBounds;
+
 	//重力
 	float m_gravity = -9.81f;
 	//オンオフスイッチ
-	bool m_useGravity = false;
+	bool m_useGravity = true;
 	//地面
 	float m_ground = 0.63f;
 
@@ -43,7 +50,7 @@ private:
 	DirectX::XMFLOAT3 m_velocity{ 0.0f, 0.0f, 0.0f };
 
 	// 移動時の減速
-	float m_friction = 1.0f;
+	float m_friction = 1.5f;
 
 	//反射係数
 	float m_restitution = 0.8f;

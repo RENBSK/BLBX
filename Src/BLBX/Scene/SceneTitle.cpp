@@ -7,6 +7,9 @@
 
 #include "Soccer/Player/Data/PlayerConfig.h"
 #include "Soccer/Player/Manager/PlayerManager.h"
+#include "Scene/SceneGame.h"
+
+#include "Input/Input.h"
 
 #ifdef USE_IMGUI
 #include <imgui.h>
@@ -20,6 +23,7 @@ void SceneTitle::Initialize()
 		DirectX::XMFLOAT3(18.0f, -8.6, -12.0f));
 
 	sprites[0] = std::make_unique<Sprite>(Graphics::Instance().GetDevice(), L"./Data/Sprite/Title.png");
+	sprites[1] = std::make_unique<Sprite>(Graphics::Instance().GetDevice(), L"./Data/Sprite/PushEnterKey.png");
 
 	//サッカーワールド
 	PlayerConfig config;
@@ -36,11 +40,25 @@ void SceneTitle::Initialize()
 	m_ShootCount = 0;
 	m_shootTimer = 0.0f;
 	
-	m_spriteX = 7.0f;
-	m_spriteY = 50.0f;
+	const auto& graphics = Graphics::Instance();
 
-	m_spriteW = 640;
-	m_spriteH = 360;
+	// 基準の画面サイズに対する倍率
+	const float scaleX = graphics.GetScreenWidth() / 1280.0f;
+	const float scaleY = graphics.GetScreenHeight() / 720.0f;
+
+	m_spriteX[0] = 7.0f * scaleX;
+	m_spriteY[0] = 50.0f * scaleY;
+
+	m_spriteW[0] = (SCREEN_WIDTH / 2) * scaleX;
+	m_spriteH[0] = (SCREEN_HEIGHT / 2) * scaleY;
+
+	m_spriteX[1] = 7.0f * scaleX;
+	m_spriteY[1] = 360.0f * scaleY;
+
+	m_spriteW[1] = (SCREEN_WIDTH / 2) * scaleX;
+	m_spriteH[1] = (SCREEN_HEIGHT / 2) * scaleY;
+
+	m_alpha = 0.0f;
 }
 
 //終了化
@@ -55,6 +73,7 @@ void SceneTitle::Finalize()
 void SceneTitle::Update(float elapsedTime)
 {
 	auto& manager = PlayerManager::Instance();
+	const auto& pad = Input::Instance().GetGamePad();
 
 	SoccerPlayer* player = manager.GetPlayer(0);
 
@@ -84,6 +103,15 @@ void SceneTitle::Update(float elapsedTime)
 			player->SetAnimationPaused(true);
 			m_ShootCount = 2;
 		}
+	}
+	if (m_ShootCount == 2)
+	{
+		m_alpha += elapsedTime;
+	}
+
+	if ((pad.GetButtonDown() & GamePad::BTN_A) != 0 ||(GetAsyncKeyState(VK_RETURN) & 0x8000) != 0)
+	{
+		SceneManager::Instance().ChangeScene(new SceneGame);
 	}
 
 	manager.Update(elapsedTime);
@@ -130,9 +158,19 @@ void SceneTitle::Render()
 
 		sprites[0]->render(
 			graphics.GetContext(),
-			m_spriteX, m_spriteY,
-			m_spriteW, m_spriteH,
+			m_spriteX[0], m_spriteY[0],
+			m_spriteW[0], m_spriteH[0],
 			1, 1, 1, 1,
+			0);
+
+
+		const float alpha = (static_cast<int>(m_alpha / 0.5f) % 2 == 0) ? 1.0f : 0.0f;
+
+		sprites[1]->render(
+			graphics.GetContext(),
+			m_spriteX[1], m_spriteY[1],
+			m_spriteW[1], m_spriteH[1],
+			1, 1, 1, alpha,
 			0);
 
 		graphics.SetDepthState(0);
@@ -150,24 +188,28 @@ void SceneTitle::DrawGUI()
 
 	PlayerManager::Instance().DrawImGui(m_ball);
 
-	ImGui::DragFloat(
-		"SpriteX",
-		&m_spriteX,
-		0.1f);
+	if (ImGui::CollapsingHeader("Title"))
+	{
+		ImGui::PushID("TitleSprite");
 
-	ImGui::DragFloat(
-		"SpriteY",
-		&m_spriteY,
-		0.1f);
+		ImGui::DragFloat("X", &m_spriteX[0], 0.1f);
+		ImGui::DragFloat("Y", &m_spriteY[0], 0.1f);
+		ImGui::DragFloat("Width", &m_spriteW[0], 0.1f);
+		ImGui::DragFloat("Height", &m_spriteH[0], 0.1f);
 
-	ImGui::DragFloat(
-		"SpriteW",
-		&m_spriteW,
-		0.1f);
+		ImGui::PopID();
+	}
 
-	ImGui::DragFloat(
-		"SpriteH",
-		&m_spriteH,
-		0.1f);
+	if (ImGui::CollapsingHeader("Button"))
+	{
+		ImGui::PushID("ButtonSprite");
+
+		ImGui::DragFloat("X", &m_spriteX[1], 0.1f);
+		ImGui::DragFloat("Y", &m_spriteY[1], 0.1f);
+		ImGui::DragFloat("Width", &m_spriteW[1], 0.1f);
+		ImGui::DragFloat("Height", &m_spriteH[1], 0.1f);
+
+		ImGui::PopID();
+	}
 #endif
 }

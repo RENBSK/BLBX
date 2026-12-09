@@ -22,8 +22,12 @@ public:
 	void DrawImGui() override;
 	//移動
 	void Move(const DirectX::XMFLOAT3& move);
+	//リセット
+	void ResetPlayer();
 	//パス
 	bool Pass(SoccerBall& ball, const DirectX::XMFLOAT3& targetPosition, float passSpeed);
+	//スルーパス
+	bool ThroughPass(SoccerBall& ball, const SoccerPlayer* target, float passSpeed);
 	//シュート
 	bool Shoot(DirectX::XMFLOAT3 GoalPos,SoccerBall& ball,float shootSpeed);
 	//向きを進行方向へ
@@ -104,6 +108,11 @@ public:
 		return m_hasBall;
 	}
 
+	DirectX::XMFLOAT3 GetPassTargetPos() const
+	{
+		return m_targetPassPos;
+	}
+
 private:
 	//選手の能力値
 	PlayerParameters m_parameters{};
@@ -140,5 +149,11 @@ private:
 	bool m_hasBall = false;
 
 	bool m_passKicked = false;
+
+	//パス位置を保存
+	DirectX::XMFLOAT3 m_targetPassPos;
+
+	//スルーパスを何秒前に出すか
+	float m_throughPassTime = 0.15f;
 
 };

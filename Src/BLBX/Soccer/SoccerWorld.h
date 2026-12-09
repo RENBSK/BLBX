@@ -15,6 +15,8 @@
 #include "Soccer/Player/Dribble/DribbleController.h"
 #include "Soccer/Player/Manager/PlayerManager.h"
 #include "Resource/Sprite/Sprite.h"
+#include "2DOverLay/2DOverLay.h"
+#include "Soccer/Ball/PitchBounds.h"
 
 #include "Soccer/AI/Core/SoccerAISystem.h"
 
@@ -24,7 +26,7 @@ class SoccerWorld
 {
 public:
 	//初期化
-	void Initialize(const PlayerConfig& config);
+	void Initialize(const PlayerConfig& teamconfig, const PlayerConfig& enemyconfig);
 
 	//終了化
 	void Finalize();
@@ -48,17 +50,28 @@ public:
 	int FinPassTarget(SoccerPlayer& player);
 	//ゴール
 	bool IsGoal() const;
+	//リセット
+	void ResetMatch();
 
 	void UpdateKickoff();
 
 	
 	void PlacePlayers();
 
+	//2DOverlayの描画
+	void UpdateOverlayData(Soccer2DOverlay& overlay) const;
+
 	DirectX::XMFLOAT3 GetBallPosition() const
 	{
 		return m_ball.GetPosition();
 	}
 
+	void StartSteal(int playerIndex);
+	void DrawStealEffect() const;
+
+	void DrawTabsImGui(bool showBall, bool showPlayer);
+	void DrawDisplayImGui();
+	void DrawSpriteImGui();
 
 private:
 	enum class MatchPhase
@@ -91,6 +104,8 @@ private:
 
 	std::unique_ptr<Sprite> sprites;
 
+	Soccer2DOverlay m_soccer2DOverLay;
+
 private:
 	//Imgui
 	bool m_showDebugUI = true;
@@ -98,6 +113,10 @@ private:
 	bool m_showStadiumDebug = true;
 	bool m_showSoccerBall = true;
 	bool m_showSoccerPlayer = true;
+	bool m_show2DOverLayDebug = true;
+
+	//ボール初期化
+	DirectX::XMFLOAT3 m_startBallPos{};
 
 	float m_passElapsed = 0.0f;
 
@@ -117,7 +136,14 @@ private:
 
 	bool m_drawImGui = false;
 
+	int m_passPlayerIndex = -1;
+	int m_passTargetIndex = -1;
 
+	//敵にボールを取られた時の演出
+	int m_stealPlayerIndex = -1;
+	float m_stealElapsed = 0.0f;
+
+	bool m_autoPlay = false;
 };
 
 

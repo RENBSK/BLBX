@@ -22,10 +22,12 @@ void SceneGame::Initialize()
 	m_stadium.Initialize();
 
     //サッカーワールド
-    PlayerConfig config;
-    config.modelPath = ("./Data/Model/Character/sin/test.glb");
+    PlayerConfig teamconfig;
+    teamconfig.modelPath = ("./Data/Model/Character/sin/test.glb");
+    PlayerConfig enemyconfig;
+    enemyconfig.modelPath = ("./Data/Model/Character/sin/enemy2.glb");
 
-    m_soccerWorld.Initialize(config);
+    m_soccerWorld.Initialize(teamconfig, enemyconfig);
 }
 
 // ========================================
@@ -44,9 +46,21 @@ void SceneGame::Finalize()
 // ========================================
 void SceneGame::Update(float elapsedTime)
 {
+    const bool spaceDown = (GetAsyncKeyState(VK_SPACE) & 0x8000) != 0;
+
+    if (spaceDown && !m_wasSpaceDown)
+    {
+        m_isPaused = !m_isPaused;
+    }
+
     if (m_isPaused)
     {
         return;
+    }
+
+    if ((GetAsyncKeyState('N') & 0x8000) != 0)
+    {
+        SceneManager::Instance().ChangeScene(new SceneTitle);
     }
 
 	//カメラ
@@ -97,14 +111,6 @@ void SceneGame::Render()
 // ========================================
 void SceneGame::DrawGUI()
 {
-#ifdef USE_IMGUI
-
-    // F1でデバッグパネルを一括切り替え
-    if (ImGui::IsKeyPressed(ImGuiKey_F1, false))
-    {
-        m_showDebugUI = !m_showDebugUI;
-    }
-
     // メニューバー（常に表示）
     if (ImGui::BeginMainMenuBar())
     {
@@ -145,23 +151,18 @@ void SceneGame::DrawGUI()
         ImGui::EndMainMenuBar();
     }
 
-    // デバッグパネル
-    if (m_showDebugUI)
+
+    if (m_showCameraDebug)
     {
-        if (m_showCameraDebug)
-        {
-            m_freeCamera.DrawImgui();
-        }
-
-        if (m_showStadiumDebug)
-        {
-            m_stadium.DrawImGui();
-        }
-
-        m_soccerWorld.DrawImGui(
-            m_showSoccerBall,
-            m_showSoccerPlayer);
+        m_freeCamera.DrawImgui();
     }
 
-#endif
+    if (m_showStadiumDebug)
+    {
+        m_stadium.DrawImGui();
+    }
+
+    m_soccerWorld.DrawImGui(
+        m_showSoccerBall,
+        m_showSoccerPlayer);
 }

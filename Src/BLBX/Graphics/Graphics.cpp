@@ -44,6 +44,16 @@ void Graphics::Initialize(HWND hWnd)
 
 void Graphics::Finalize()
 {
+	// 解放する前にフルスクリーンを解除
+	if (m_swap_chain)
+	{
+		const HRESULT hr =m_swap_chain->SetFullscreenState(FALSE, nullptr);
+
+		_ASSERT_EXPR(
+			SUCCEEDED(hr),
+			"Failed to leave fullscreen");
+	}
+
 	if (m_immediate_context)
 	{
 		m_immediate_context->ClearState();
@@ -145,6 +155,123 @@ void Graphics::SetRasterizerState(UINT index)
 {
 	m_immediate_context->RSSetState(
 		m_rasterizer_states[index].Get());
+}
+
+void Graphics::SetFullScreen(bool fullscreen)
+{
+	if (!m_swap_chain) return;
+
+	// フルスクリーン切替
+	HRESULT hr = m_swap_chain->SetFullscreenState(fullscreen, nullptr);
+	if (FAILED(hr))
+	{
+		return;
+
+	}
+
+	// Contextから古い描画先を外す
+	m_immediate_context->OMSetRenderTargets(
+		0, nullptr, nullptr);
+
+	// 接続を外してから解放
+	m_render_target_view.Reset();
+	m_depth_stencil_view.Reset();
+	m_depthBuffer.Reset();
+
+	// スワップチェーンをフルスクリーンサイズにリサイズ
+	UINT bufferWidth = static_cast<UINT>(m_screenWidth);
+	UINT bufferHeight = static_cast<UINT>(m_screenHeight);
+
+	if (fullscreen)
+	{
+		// 出力ディスプレイの解像度を取得
+		Microsoft::WRL::ComPtr<IDXGIOutput> output;
+		if (SUCCEEDED(m_swap_chain->GetContainingOutput(&output)))
+		{
+			DXGI_OUTPUT_DESC desc;
+			if (SUCCEEDED(output->GetDesc(&desc)))
+			{
+				bufferWidth = desc.DesktopCoordinates.right - desc.DesktopCoordinates.left;
+				bufferHeight = desc.DesktopCoordinates.bottom - desc.DesktopCoordinates.top;
+			}
+
+
+		}
+	}
+	else
+	{
+		RECT rect{};
+		GetClientRect(m_hwnd, &rect);
+
+		bufferWidth = static_cast<UINT>(rect.right - rect.left);
+		bufferHeight = static_cast<UINT>(rect.bottom - rect.top);
+	}
+
+	hr = m_swap_chain->ResizeBuffers(
+		0, // バッファ数を変更しない
+		bufferWidth,
+		bufferHeight,
+		DXGI_FORMAT_UNKNOWN, // フォーマットを変更しない
+		0
+	);
+	// assertより前に、結果を出力する
+	char text[160];
+
+	std::snprintf(
+		text, sizeof(text),
+		"ResizeBuffers: 0x%08X, size=%u x %u\n",
+		static_cast<unsigned int>(hr),
+		bufferWidth,
+		bufferHeight);
+
+	OutputDebugStringA(text);
+
+	_ASSERT_EXPR(SUCCEEDED(hr), "Failed to resize swapchain buffers");
+
+	// バックバッファ取得
+	Microsoft::WRL::ComPtr<ID3D11Texture2D> backBuffer;
+	hr = m_swap_chain->GetBuffer(0, __uuidof(ID3D11Texture2D),
+		reinterpret_cast<void**>(backBuffer.GetAddressOf()));
+	_ASSERT_EXPR(SUCCEEDED(hr) && backBuffer, "Failed to get back buffer");
+
+	// レンダーターゲットビュー作成
+	hr = m_device->CreateRenderTargetView(backBuffer.Get(), nullptr, m_render_target_view.GetAddressOf());
+	_ASSERT_EXPR(SUCCEEDED(hr), "Failed to create render target view");
+
+	// 深度バッファ作成
+	D3D11_TEXTURE2D_DESC depthDesc{};
+	backBuffer->GetDesc(&depthDesc);
+
+	// フルスクリーン・ウィンドウの両方で実際のサイズを保存
+	m_screenWidth = static_cast<float>(depthDesc.Width);
+	m_screenHeight = static_cast<float>(depthDesc.Height);
+
+	// 以下、既存の深度バッファ設定
+	depthDesc.Format = DXGI_FORMAT_D24_UNORM_S8_UINT;
+	depthDesc.Format = DXGI_FORMAT_D24_UNORM_S8_UINT;
+	depthDesc.BindFlags = D3D11_BIND_DEPTH_STENCIL;
+	depthDesc.MipLevels = 1;
+	depthDesc.ArraySize = 1;
+	depthDesc.Usage = D3D11_USAGE_DEFAULT;
+	depthDesc.SampleDesc.Count = 1;
+	depthDesc.SampleDesc.Quality = 0;
+
+	hr = m_device->CreateTexture2D(&depthDesc, nullptr, m_depthBuffer.GetAddressOf());
+	_ASSERT_EXPR(SUCCEEDED(hr), "Failed to create depth buffer");
+
+	hr = m_device->CreateDepthStencilView(m_depthBuffer.Get(), nullptr, m_depth_stencil_view.GetAddressOf());
+	_ASSERT_EXPR(SUCCEEDED(hr), "Failed to create depth stencil view");
+
+	// ビューポート更新
+	m_viewport.Width = static_cast<float>(depthDesc.Width);
+	m_viewport.Height = static_cast<float>(depthDesc.Height);
+	m_viewport.TopLeftX = 0.0f;
+	m_viewport.TopLeftY = 0.0f;
+	m_viewport.MinDepth = 0.0f;
+	m_viewport.MaxDepth = 1.0f;
+
+	// レンダーターゲットセット
+	SetRenderTargets();
 }
 
 void Graphics::UpdateSceneConstants(const SceneConstants& data)

@@ -2,9 +2,7 @@
 
 #include "Soccer/AI/Core/BlackBoard.h"
 #include "Soccer/AI/Keys/BlackBoardKeys.h"
-
 #include "Soccer/Player/SoccerPlayer.h"
-
 #include "Renderer/PrimitiveRenderer.h"
 
 #include <cmath>
@@ -22,38 +20,38 @@ void Meta::Update(
 	std::vector<std::unique_ptr<SoccerPlayer>>& players,
 	float elapsedTime)
 {
-	// 保持者がいなければ、パスを出したチームを攻撃側にする
+
 	const int owmerTeam = sharedBB.Get<int>(BallKeys::OwnerTeam).value_or(-1);
+	// 保持チームを攻撃側とする。
+	// パス中は保持者がいなくなるため、パスを出したチームを使う。
 	int attackTeam = sharedBB.Get<int>(BallKeys::OwnerTeam).value_or(-1);
 	if (attackTeam < 0)
 	{
 		attackTeam = sharedBB.Get<int>(BallKeys::PassTeam).value_or(-1);
 	}
-
-	// 両チームの攻守を更新
+	
+	//0=味方、1=敵
+	//攻撃チームが不明なら、両チームとも攻撃・守備をfalseにする。
 	allyTeamBB.Set(TeamKeys::IsAttacking, attackTeam == 0);
 	allyTeamBB.Set(TeamKeys::IsDefending, attackTeam == 1);
 
 	enemyTeamBB.Set(TeamKeys::IsAttacking, attackTeam == 1);
 	enemyTeamBB.Set(TeamKeys::IsDefending, attackTeam == 0);
 
-	//守備の担当
-	// 両チームのPress担当を決める
+	//両チームについて、それぞれのブラックボードに担当を登録する。
 	for (int team = 0; team < 2; ++team)
 	{
 		BlackBoard& teamBB = team == 0 ? allyTeamBB : enemyTeamBB;
-
-		//Pressを先に決め、Coverと担当が重ならないようにする。
+		// Coverの選考で除外できるよう、Pressを先に決める。
 		AssignPress(team, teamBB, players, elapsedTime);
 		AssignCover(team, teamBB, players);
-		//攻撃の担当
+		// 攻撃時のSupport・Wideを決める。
 		AssignAttack(team, teamBB, players);
-		//マークする相手の割り当て
+		//各選手に、マークする相手を割り当てる。
 		AssignMarks(team, teamBB, players);
-		//フリーボールを追う担当
+		//保持中でもパス中でもなければ、ボールを追う担当を決める。
 		AssignChase(team, teamBB, players);
 	}
-	
 }
 
 void Meta::AssignPress(
@@ -62,43 +60,40 @@ void Meta::AssignPress(
 	std::vector < std::unique_ptr<SoccerPlayer>>& players,
 	float elapsedTime)
 {
-	//守備の基準にする相手を取得(保持者、パス中なら受け手)
+	//保持者、またはパスの受け手を守備の基準にする。
 	int referenceIndex = GetReference(teamBB, players);
-	//有効な相手がいなければ、今回の担当決めは行わない。
+	//基準となる相手がいなければ、この処理では担当を変更しない。
 	if (referenceIndex < 0)
 	{
 		return;
 	}
-	//対象に一番近い、このチームの選手を探す
 	const auto referencePos = players[referenceIndex]->GetPosition();
-	//対象に一番近い、このチームの選手をPress候補にする
+	//今の位置から最も近い味方を、次のPress担当候補にする。
 	const auto bestIndex = FindNearest(players, teamNumber, referencePos);
-	//このチームの交代候補を確認タイマーを参照で取得
+	//参照で取得し、今回の変更を次のフレームにも残す。
 	auto& state = m_pressStates[teamNumber];
-	//現在のPress担当を取得。担当なしなら-1
 	const int currentIndex = teamBB.Get<int>(PlayerKeys::PressPlayerIndex).value_or(-1);
-	//このチームが今守備中か確認
 	const bool isDefending = teamBB.Get<bool>(TeamKeys::IsDefending).value_or(false);
-
+	//担当を決められなければ、最後に-1を登録する。
 	int pressIndex = -1;
 
 	if (!isDefending || bestIndex < 0)
 	{
-		//守備しない、または候補がいないので解除
+		//守備中でない。まはた候補がいない場合は選考状態も解除する。
 		state = PressAssignmentState{};
 	}
 	else if (currentIndex < 0 || currentIndex == bestIndex)
 	{
-		//担当なしなら決定。同じ担当なら維持
+		//担当なしなら即座に決定する。
+		//現在の担当が最も近い場合も、そのまま維持する。
 		pressIndex = bestIndex;
 		state = PressAssignmentState{};
 	}
 	else
 	{
-		//確認中は今の担当を維持
+		//別の選手が近くても、確認中は現在の担当を維持する。
 		pressIndex = currentIndex;
-
-		// 候補が変わったら計り直す
+		//候補が変わった場合、確認時間を引き継がず計りなおす。
 		if (state.candidateIndex != bestIndex)
 		{
 			state.candidateIndex = bestIndex;
@@ -107,16 +102,15 @@ void Meta::AssignPress(
 
 		state.timer += elapsedTime;
 
-		//同じ候補が一定時間続いたら交代
-		//簡単には切り替えないように
+		//同じ候補が一定時間続いたら場合にだけ交代する。
+		//距離の小さな変化による、頻繁な担当変更を抑える。
 		if (state.timer >= m_PressSwitchTimer)
 		{
 			pressIndex = bestIndex;
 			state = PressAssignmentState{};
 		}
 	}
-
-	// 担当とマーク対象を登録
+	//担当がいない場合は、対象の選手番号も解除する。
 	teamBB.Set(PlayerKeys::PressPlayerIndex, pressIndex);
 	teamBB.Set(PlayerKeys::PressTargetIndex, pressIndex >= 0 ? referenceIndex : -1);
 }
@@ -127,14 +121,13 @@ void Meta::AssignCover(
 	BlackBoard& teamBB,
 	std::vector < std::unique_ptr<SoccerPlayer>>& players)
 {
-	//守備の基準にする相手を取得(保持者、パス中なら受け手)
 	int referenceIndex = GetReference(teamBB, players);
-	//有効な相手がいなければ、今回の担当決めは行わない。
+	//基準となる相手がいなければ、この処理では担当を変更しない。
 	if (referenceIndex < 0)
 	{
 		return;
 	}
-	//守備中でなければ、Cover担当を解除
+	//攻撃中など、守備担当が不要な場合は解除する。
 	if (!teamBB.Get<bool>(TeamKeys::IsDefending).value_or(false))
 	{
 		teamBB.Set(PlayerKeys::DefenceCoverIndex, -1);
@@ -144,7 +137,8 @@ void Meta::AssignCover(
 	const int pressIndex = teamBB.Get<int>(PlayerKeys::PressPlayerIndex).value_or(-1);
 	const int coverIndex = teamBB.Get<int>(PlayerKeys::DefenceCoverIndex).value_or(-1);
 
-	//一旦Coverがいたら後から変更しないで維持する
+	//現在のCoverが自チームに所属し、Pressと重複していなければ維持する。
+	//距離が変わるたびに、担当を選び直すことを避ける。
 	const bool canKeepCover = coverIndex >= 0
 		&& players[coverIndex]->GetTeamNumber() == teamNumber
 		&& coverIndex != pressIndex;
@@ -154,11 +148,9 @@ void Meta::AssignCover(
 		return;
 	}
 
-	//守備サポートを決める。
-	//最も近いプレイヤーを探す。
+	//Press意外から、基準となる相手に最も近い味方を選ぶ。
 	const auto referncePos = players[referenceIndex]->GetPosition();
 	const int bestIndex = FindNearest(players, teamNumber, referncePos, pressIndex);
-
 	teamBB.Set(PlayerKeys::DefenceCoverIndex, bestIndex);
 }
 
@@ -167,7 +159,7 @@ void Meta::AssignAttack(
 	BlackBoard& teamBB,
 	const std::vector<std::unique_ptr<SoccerPlayer>>& players)
 {
-	//攻撃中でなければ攻撃担当を解除
+	//攻撃中でなければ、前回の攻撃担当を解除する。
 	if (!teamBB.Get<bool>(TeamKeys::IsAttacking).value_or(false))
 	{
 		teamBB.Set(PlayerKeys::AttackSupportPlayerIndex, -1);
@@ -177,7 +169,7 @@ void Meta::AssignAttack(
 		return;
 	}
 
-	//保持者、またはパスの受け手を取得
+	//保持者、またはパスの受ける予定の選手を基準にする。
 	const int referenceIndex = GetReference(teamBB, players);
 
 	if (referenceIndex < 0)
@@ -185,7 +177,8 @@ void Meta::AssignAttack(
 		return;
 	}
 
-	// 保持者・受け手以外の、有効な味方か確認する
+	//基準選手以外の、有効な味方かを判定する。
+	//SupportとWideの両方で、同じ条件を使う。
 	const auto isCandidate = [&](int index)
 		{
 			return index >= 0 &&
@@ -195,11 +188,11 @@ void Meta::AssignAttack(
 				index != referenceIndex;
 		};
 
-	// 現在の担当を取得
 	int supportIndex = teamBB.Get<int>(PlayerKeys::AttackSupportPlayerIndex).value_or(-1);
 	int wideIndex = teamBB.Get<int>(PlayerKeys::AttackWidePlayerIndex).value_or(-1);
 
-	// Supportが候補から外れたら、基準選手に近い味方を選ぶ
+	//現在のSupportが有効なら維持する。
+	//保持者になるなど、候補から外れた場合だけ選び直す。
 	if (!isCandidate(supportIndex))
 	{
 		const auto referencePos = players[referenceIndex]->GetPosition();
@@ -207,11 +200,11 @@ void Meta::AssignAttack(
 		supportIndex = FindNearest(players, teamNumber, referencePos, referenceIndex);
 	}
 
-	// Wideが無効、またはSupportと重複したら選び直す
+	// Wideが無効、またはSupportと重複した場合だけ選び直す。
 	if (!isCandidate(wideIndex) || wideIndex == supportIndex)
 	{
 		wideIndex = -1;
-
+		//Support以外で、最初に見つかった候補をWideにする。
 		for (int i = 0; i < static_cast<int>(players.size()); ++i)
 		{
 			if (i != supportIndex && isCandidate(i))
@@ -222,21 +215,21 @@ void Meta::AssignAttack(
 		}
 	}
 
-	// 候補がいない役割は-1のまま登録
+	// 候補がいない役割は-1のまま登録する。
 	teamBB.Set(PlayerKeys::AttackSupportPlayerIndex, supportIndex);
 	teamBB.Set(PlayerKeys::AttackWidePlayerIndex, wideIndex);
 }
 
-//誰が誰をつくかを決める
-//その後に担当によってつく相手にどう動くか決める。
 void Meta::AssignMarks(
 	int teamNumber,
 	const BlackBoard& teamBB,
 	const std::vector<std::unique_ptr<SoccerPlayer>>& players)
 {
-	//前回の担当は、交代コストの計算に使うので残す
+	//選手一覧と同じ要素数に合わせる。
+	//既存の値は残し、追加された要素だけ-1にする。
+	//前回の担当は、後で担当変更コストの計算に使う。
 	m_markTargets.resize(players.size(), -1);
-
+	//このチームの選手一覧を、現在のPlayersから作り直す。
 	auto& defenders = m_markPlayers[teamNumber];
 	defenders.clear();
 
@@ -258,13 +251,14 @@ void Meta::AssignMarks(
 		}
 		else if (team == 1 - teamNumber)
 		{
+			//チーム番号が0・１なので、1から引くと相手チームになる。
 			opponents.push_back(i);
 		}
 	}
-
-	const auto goalPos = teamBB.Get<DirectX::XMFLOAT3>(TeamKeys::GoalPosition);
-
-	// 今の組み合わせ計算は、両チームが同じ人数の場合に対応
+	//相手の危険度は、自分たちが守るゴールを基準に評価する。
+	const auto goalPos = teamBB.Get<DirectX::XMFLOAT3>(TeamKeys::DefendGoalPosition);
+	//現在の組み合わせ計算は、同人数の1対1の割り当てを前提とする。
+	//計算できない場合は、このチームのマーク対象外にする。
 	if (!goalPos ||
 		defenders.empty() ||
 		defenders.size() != opponents.size())
@@ -277,27 +271,26 @@ void Meta::AssignMarks(
 		return;
 	}
 
-	const int ownerIndex =
-		teamBB.Get<int>(BallKeys::OwnerIndex).value_or(-1);
+	const int ownerIndex = teamBB.Get<int>(BallKeys::OwnerIndex).value_or(-1);
 
 	const int count = static_cast<int>(defenders.size());
 
-	// 相手ごとの危険度を計算
+	//相手の危険度は、誰が担当するかに関係なく決まるために先に計算する。
 	std::vector<float> threats(count);
 
 	for (int j = 0; j < count; ++j)
 	{
 		const int opponentIndex = opponents[j];
 
-		threats[j] = m_calAIeva.CalcMarkThreat(
+		threats[j] = m_defenderEval.CalcMarkThreat(
 			players[opponentIndex]->GetPosition(),
 			*goalPos,
 			opponentIndex == ownerIndex);
 	}
 
-	// 各選手が各相手を担当する場合のコスト表
-	std::vector<std::vector<float>> costs(
-		count, std::vector<float>(count));
+	//行i=自チームの選手、行j=相手チームの選手。
+	//costs[i][j]に、その組み合わせの担当コストを保存する。
+	std::vector<std::vector<float>> costs(count, std::vector<float>(count));
 
 	for (int i = 0; i < count; ++i)
 	{
@@ -309,16 +302,15 @@ void Meta::AssignMarks(
 		{
 			const int opponentIndex = opponents[j];
 
-			float cost = m_calAIeva.CalcMarkCost(
+			float cost = m_defenderEval.CalcMarkCost(
 				defenderPos,
 				players[opponentIndex]->GetPosition(),
 				*goalPos,
 				threats[j]);
 
-			// 担当変更には負担を加え、頻繁な交代を抑える
-			const int currentTarget =
-				m_markTargets[defenderIndex];
-
+			const int currentTarget =m_markTargets[defenderIndex];
+			//前回と違う相手へ変更する場合は、追加コストを加える。
+			//少し有利なっただけでは、担当を入れ替えにくくする。
 			if (currentTarget >= 0 &&
 				currentTarget != opponentIndex)
 			{
@@ -329,13 +321,14 @@ void Meta::AssignMarks(
 		}
 	}
 
-	// 最も合計コストが小さい組み合わせを登録
+	//全組み合わせを比較し、合計コストが最も小さい割り当てを選ぶ。
 	const auto bestOrder = FindOrder(costs);
 
 	for (int i = 0; i < count; ++i)
 	{
-		m_markTargets[defenders[i]] =
-			opponents[bestOrder[i]];
+		//bestOrderには、opponentsの何番目を担当するかが入っている。
+		//実際の選手番号へ変換して保存する。
+		m_markTargets[defenders[i]] =opponents[bestOrder[i]];
 	}
 
 }
@@ -345,36 +338,46 @@ void Meta::AssignChase(
 	BlackBoard& teamBB,
 	const std::vector<std::unique_ptr<SoccerPlayer>>& players)
 {
-	// 今回の担当を決める前に、前回の担当を解除
+	//今回の状況で追跡不要となった場合に、前回お担当を残さない。
 	teamBB.Set(PlayerKeys::FreeBallPlayerIndex, -1);
 
-	// 保持中・パス中ならフリーボールとして扱わない
 	const int ownerIndex =teamBB.Get<int>(BallKeys::OwnerIndex).value_or(-1);
 
 	const int passTarget =
 		teamBB.Get<int>(BallKeys::PassTarget).value_or(-1);
-
+	//保持中、または受け手が決まっているパス中は追跡担当を付けない。
 	if (ownerIndex >= 0 || passTarget >= 0)
 	{
 		return;
 	}
 
-	// 共有BBから現在のボール位置を取得
-	const auto ballPos =
-		teamBB.Get<DirectX::XMFLOAT3>(BallKeys::Position);
+	//チームＢＢにない場合は、親の共有BBからボールの位置を取得する。
+	const auto ballPos =teamBB.Get<DirectX::XMFLOAT3>(BallKeys::Position);
 
 	if (!ballPos)
 	{
 		return;
 	}
 
-	// ボールに一番近い、このチームの選手を担当にする
-	const int bestIndex =
-		FindNearest(players, teamNumber, *ballPos);
-
-	// 候補がいなければ-1を登録
+	//このチームから、ボールに最も近い選手を1人選ぶ。
+	const int bestIndex =FindNearest(players, teamNumber, *ballPos);
+	// 候補がいなければ、FindNearestが返す-1を登録する。
 	teamBB.Set(PlayerKeys::FreeBallPlayerIndex, bestIndex);
 
+}
+
+void Meta::Reset(int PlayerCount)
+{
+	//確認中だったPressの交代候補とタイマーを解除する。
+	m_pressStates[0] = {};
+	m_pressStates[1] = {};
+	//全選手のマーク対象を-1に戻す。
+	//assignは、既存の要素も含めて指定した値で埋めなおす。
+	m_markTargets.assign(PlayerCount, -1);
+	//チームごとの選手一覧は、次のAssignMarksで作り直す。
+	m_markPlayers[0] = {};
+	m_markPlayers[1] = {};
+	//交代確認時間や変更コストなど、調整した設定値は維持する。
 }
 
 void Meta::DrawImGui(
@@ -383,15 +386,15 @@ void Meta::DrawImGui(
 {
 #ifdef USE_IMGUI
 	if (!ImGui::CollapsingHeader(
-		"Meta AI"))
+		u8"チーム全体の判断（Meta）###Meta AI"))
 	{
 		return;
 	}
 
-	ImGui::PushID("MetaAI");
+	ImGui::PushID(u8"チーム全体の判断（Meta）###Meta AI");
 
 	ImGui::SliderFloat(
-		"Switch confirmation (s)",
+		u8"プレス担当の交代確認時間（秒）###Switch confirmation (s)",
 		&m_PressSwitchTimer,
 		0.0f,
 		5.0f,
@@ -399,7 +402,7 @@ void Meta::DrawImGui(
 
 
 
-	ImGui::TextDisabled("-1 = None");
+	ImGui::TextDisabled(u8"-1は担当なし");
 
 	for (int teamNumber = 0; teamNumber < 2; ++teamNumber)
 	{
@@ -424,9 +427,9 @@ void Meta::DrawImGui(
 		const int wideIndex =
 			teamBB.Get<int>(PlayerKeys::AttackWidePlayerIndex).value_or(-1);
 
-		ImGui::Text("Ball owner: %d", ownerIndex);
-		ImGui::Text("Attack support: %d", supportIndex);
-		ImGui::Text("Attack wide: %d", wideIndex);
+		ImGui::Text(u8"ボール保持者：%d", ownerIndex);
+		ImGui::Text(u8"パスを受ける支援担当：%d", supportIndex);
+		ImGui::Text(u8"横幅を取る担当：%d", wideIndex);
 		ImGui::Separator();
 
 		const PressAssignmentState& state =
@@ -453,43 +456,41 @@ void Meta::DrawImGui(
 			state.candidateIndex >= 0;
 
 		// チームの状態
-		const char* teamState = "Neutral";
+		const char* teamState = u8"攻守未確定";
 
 		if (isDefending)
 		{
-			teamState = "Defending";
+			teamState = u8"守備中";
 		}
 		else if (isAttacking)
 		{
-			teamState = "Attacking";
+			teamState = u8"攻撃中";
 		}
 
 		// 現在の判断状態
-		const char* decision = "Keeping assignment";
+		const char* decision = u8"現在の担当を維持";
 
 		if (!isDefending)
 		{
-			decision = "Not defending";
+			decision = u8"守備中ではないため、プレス担当なし";
 		}
 		else if (!hasAssignment)
 		{
-			decision = "No assignment";
+			decision = u8"プレス担当が未決定";
 		}
 		else if (isChecking)
 		{
-			decision = "Checking candidate";
+			decision = u8"担当を交代するか確認中";
 		}
 
-		ImGui::Text("State: %s", teamState);
-		ImGui::Text("Press player: %d", pressIndex);
-		ImGui::Text("Target player: %d", targetIndex);
+		ImGui::Text(u8"チームの状態：%s", teamState);
+		ImGui::Text(u8"プレス担当：%d", pressIndex);
+		ImGui::Text(u8"プレス対象：%d", targetIndex);
+
+		ImGui::Text(u8"次の担当候補：%d",isChecking ? state.candidateIndex : -1);
 
 		ImGui::Text(
-			"Candidate: %d",
-			isChecking ? state.candidateIndex : -1);
-
-		ImGui::Text(
-			"Confirmation: %.2f / %.2f s",
+			u8"交代の確認時間：%.2f / %.2f 秒",
 			isChecking ? state.timer : 0.0f,
 			m_PressSwitchTimer);
 
@@ -502,12 +503,12 @@ void Meta::DrawImGui(
 		}
 
 		ImGui::ProgressBar(progress, ImVec2(-1.0f, 0.0f));
-		ImGui::Text("Decision: %s", decision);
+		ImGui::Text(u8"現在の判断：%s", decision);
 
 		ImGui::TreePop();
 	}
 
-	if (ImGui::TreeNode("Mark assignments"))
+	if (ImGui::TreeNode(u8"誰が誰をマークするか###Mark assignments"))
 	{
 		for (int team = 0; team < 2; ++team)
 		{
@@ -518,7 +519,7 @@ void Meta::DrawImGui(
 				const int targetIndex = m_markTargets[playerIndex];
 
 				ImGui::Text(
-					"Player %d -> Player %d",
+					u8"選手 %d → 相手選手 %d",
 					playerIndex,
 					targetIndex);
 			}

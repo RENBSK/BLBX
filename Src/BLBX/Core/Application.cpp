@@ -5,6 +5,7 @@
 #include "../Scene/SceneTitle.h"
 #include "../Scene/SceneGame.h"
 #include "Renderer/ImGuiRenderer.h"
+#include "Object/ModelObject.h"
 
 #include <ImGuiCtrl.h>
 #include <imgui.h>
@@ -39,9 +40,11 @@ Framework::Framework(HWND hWnd)
 	m_hDC = GetDC(hWnd);
 
 	Graphics::Instance().Initialize(hWnd);
-
+	Graphics::Instance().SetFullScreen(FULLSCREEN);
 	// IMGUI初期化
-	ImGuiRenderer::Initialize(hWnd, Graphics::Instance().GetDevice(), Graphics::Instance().GetContext());
+	ImGuiRenderer::Initialize(hWnd, Graphics::Instance().GetDevice(), Graphics::Instance().GetContext(),FULLSCREEN);
+
+	Input::Instance().Initialize(hWnd);
 
 	SceneManager::Instance().ChangeScene(new SceneTitle);
 }
@@ -59,6 +62,8 @@ Framework::~Framework()
 		dc->Flush();
 	}
 
+	ModelObject::ClearCache();
+
 	Graphics::Instance().Finalize();
 
 	ReleaseDC(m_hwnd, m_hDC);
@@ -72,6 +77,8 @@ bool Framework::Initialize()
 
 void Framework::Update(float elapsedTime)
 {
+	Input::Instance().Update();
+
 	SceneManager::Instance().Update(elapsedTime);
 
 	ImGuiRenderer::NewFrame();
@@ -91,10 +98,6 @@ void Framework::Render(float elapsedTime)
 
 	SceneManager::Instance().Render();
 
-#ifdef USE_IMGUI
-	ImGui::Render();
-	ImGui_ImplDX11_RenderDrawData(ImGui::GetDrawData());
-#endif
 	ImGuiRenderer::Render(dc);
 
 	Graphics::Instance().Present(syncInterval);
@@ -107,25 +110,24 @@ bool Framework::UnInitialize()
 
 void Framework::RenderImGui()
 {
-#ifdef USE_IMGUI
-	if (ImGui::BeginMainMenuBar())
+	// 押した瞬間だけ切り替える
+	if (ImGui::IsKeyPressed(ImGuiKey_F1, false))
+	{
+		m_showDebug = !m_showDebug;
+	}
+
+	if (m_showDebug && ImGui::BeginMainMenuBar())
 	{
 		if (ImGui::BeginMenu("Scene"))
 		{
 			if (ImGui::MenuItem("Title"))
 			{
 				SceneManager::Instance().ChangeScene(new SceneTitle);
-				ImGui::EndMenu();
-				ImGui::EndMainMenuBar();
-				return;
 			}
 
 			if (ImGui::MenuItem("Game"))
 			{
 				SceneManager::Instance().ChangeScene(new SceneGame);
-				ImGui::EndMenu();
-				ImGui::EndMainMenuBar();
-				return;
 			}
 
 			ImGui::EndMenu();
@@ -133,31 +135,41 @@ void Framework::RenderImGui()
 
 		if (ImGui::BeginMenu("Render"))
 		{
-			ImGui::Combo("Sampler", (int*)&samplerState,
-				"Point\0Linear\0Anisotropic\0Border Black\0Border White\0");
+			ImGui::Combo("Sampler", (int*)&samplerState,"Point\0Linear\0Anisotropic\0Border Black\0Border White\0");
+
 			ImGui::Combo("Depth", &depthState, "Enable\0Disable\0");
+
 			ImGui::Combo("Blend", &blendState, "Alpha\0None\0");
-			ImGui::Combo(
-				"Raster",
-				&rasterState,
-				"Solid CullNone\0Wireframe CullNone\0Solid CullBack\0"
-			);
+
+			ImGui::Combo("Raster", &rasterState,"Solid CullNone\0Wireframe CullNone\0Solid CullBack\0");
+
 			ImGui::EndMenu();
+		}
+
+		if (ImGui::Button("Hide Debug (F1)"))
+		{
+			m_showDebug = false;
 		}
 
 		ImGui::EndMainMenuBar();
 	}
 
+	// 描画設定はUIの表示状態に関係なく適用する
+	auto& graphics = Graphics::Instance();
 
-	Graphics::Instance().SetSampler(samplerState);
-	Graphics::Instance().SetSampler(samplerState, 2);
-	Graphics::Instance().SetDepthState(depthState);
-	Graphics::Instance().SetBlendState(blendState);
-	Graphics::Instance().SetRasterizerState(rasterState);
+	graphics.SetSampler(samplerState);
+	graphics.SetSampler(samplerState, 2);
+	graphics.SetDepthState(depthState);
+	graphics.SetBlendState(blendState);
+	graphics.SetRasterizerState(rasterState);
 
-	SceneManager::Instance().DrawGUI();
+	// 各シーンのデバッグUIをまとめて切り替える
+	if (m_showDebug)
+	{
+		SceneManager::Instance().DrawGUI();
+	}
 
-#endif
+
 }
 
 int Framework::Run()

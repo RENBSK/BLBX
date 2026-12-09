@@ -1,6 +1,7 @@
 #include "ShapeRenderer2D.h"
 
 #include "Graphics/Shader/Shader.h"
+#include "Graphics/Graphics.h"
 
 void ShapeRenderer2D::Initialize(ID3D11Device* device)
 {
@@ -69,9 +70,13 @@ void ShapeRenderer2D::Begin(ID3D11DeviceContext* dc)
 
 	m_context->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 
+	const auto& graphics = Graphics::Instance();
+	const float width = graphics.GetScreenWidth();
+	const float height = graphics.GetScreenHeight();
+
 	D3D11_VIEWPORT vp{};
-	vp.Width = 1280.0f;
-	vp.Height = 720.0f;
+	vp.Width = width;
+	vp.Height = height;
 	vp.MinDepth = 0.0f;
 	vp.MaxDepth = 1.0f;
 	vp.TopLeftX = 0;
@@ -80,8 +85,8 @@ void ShapeRenderer2D::Begin(ID3D11DeviceContext* dc)
 
 	CB cb;
 	cb.projection = DirectX::XMMatrixOrthographicOffCenterLH(
-		0.0f, 1280.0f,
-		720.0f, 0.0f,
+		0.0f, width,
+		height, 0.0f,
 		0.0f, 1.0f
 	);
 

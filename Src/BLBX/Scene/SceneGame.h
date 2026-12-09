@@ -54,4 +54,6 @@ private:
 	bool m_showSoccerPlayer = true;
 
 	bool m_isPaused = false;
+
+	bool m_wasSpaceDown = false;
 };

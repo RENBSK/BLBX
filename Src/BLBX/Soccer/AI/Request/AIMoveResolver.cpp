@@ -103,12 +103,13 @@ void AIMoveResolver::Submit(int playerIndex, const AIMoveRequest& request)
 	}
 }
 
-void AIMoveResolver::ResolveAndExecute(std::vector<std::unique_ptr<SoccerPlayer>>& players, int controlledIndex, float elapsedTime)
+void AIMoveResolver::ResolveAndExecute(
+	std::vector<std::unique_ptr<SoccerPlayer>>& players, 
+	int controlledIndex, 
+	bool m_autoPlay, 
+	float elapsedTime)
 {
-
 	const int playerCount = static_cast<int>(std::min(players.size(), m_requestSets.size()));
-
-
 
 	for (int i = 0; i < playerCount; ++i)
 	{
@@ -122,7 +123,7 @@ void AIMoveResolver::ResolveAndExecute(std::vector<std::unique_ptr<SoccerPlayer>
 		AIPlayerActionState& actionState = m_actionStates[i];
 
 		//‘€ìƒvƒŒƒCƒ„[‚Íè“®‚Å‚¤‚²‚©‚·
-		if (i == controlledIndex)
+		if (i == controlledIndex&&!m_autoPlay)
 		{
 			actionState = AIPlayerActionState{};
 			continue;
@@ -462,9 +463,8 @@ void AIMoveResolver::UpdateActionState(AIPlayerActionState& state, const AIMoveR
 			return;
 		}
 
-		//Œ»İ‘—‚ç‚ê‚Ä‚¢‚é’†‚Åsê—Ç‚¢—Ç‚¢Action
+		//Œ»İ‘—‚ç‚ê‚Ä‚¢‚é’†‚Åˆê”Ô—Ç‚¢Action
 		const AIMoveRequest* bestAction =FindBestActionRequest(requestSet);
-
 
 		// Œ»İ‚Æˆá‚¤Action‚ªÅ—Ç‚È‚çØ‚è‘Ö‚¦Œó•â
 		if (bestAction &&!IsSameAction(*bestAction,state.currentAction))
