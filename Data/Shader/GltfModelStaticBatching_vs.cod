@@ -79,7 +79,7 @@
     dcl_texcoord2 v2  // vin<8,9,10,11>
     dcl_texcoord3 v3  // vin<12,13>
 
-#line 8 "C:\Users\2240216\Desktop\libraries\BLBX\BLBX\Src\BLBX\Shader\3D\GltfModelStaticBatching_vs.hlsl"
+#line 8 "C:\Users\2240216\Desktop\BLBX\BLBX\BLBX\Src\BLBX\Shader\3D\GltfModelStaticBatching_vs.hlsl"
     mov r0, c1  // PRIMITIVE_CONSTANT_BUFFER::world<0,1,2,3>
     mul r1, r0.x, c5
     mul r2, r0.y, c6
@@ -188,7 +188,7 @@ dcl_temps 6
 //   o1.x <- <main return value>.w_position.x; o1.y <- <main return value>.w_position.y; o1.z <- <main return value>.w_position.z; o1.w <- <main return value>.w_position.w; 
 //   o0.x <- <main return value>.position.x; o0.y <- <main return value>.position.y; o0.z <- <main return value>.position.z; o0.w <- <main return value>.position.w
 //
-#line 7 "C:\Users\2240216\Desktop\libraries\BLBX\BLBX\Src\BLBX\Shader\3D\GltfModelStaticBatching_vs.hlsl"
+#line 7 "C:\Users\2240216\Desktop\BLBX\BLBX\BLBX\Src\BLBX\Shader\3D\GltfModelStaticBatching_vs.hlsl"
 itof r0.x, l(1)  // r0.x <- vin.position.w
 
 #line 8

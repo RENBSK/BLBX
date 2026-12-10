@@ -144,6 +144,7 @@ private:
 	float m_stealElapsed = 0.0f;
 
 	bool m_autoPlay = false;
+	
 };
 
 

@@ -13,6 +13,45 @@ void DribbleController::UpdateDribble(
 	DirectX::XMFLOAT3 direction,
 	float elapsedTime)
 {
+	if (m_isChasingFirstTouch)
+	{
+		constexpr float leaveDistance = 0.30f;
+		constexpr float reachDistance = 0.25f;
+		constexpr float stoppedSpeed = 0.10f;
+
+		const auto playerPos = player.GetPosition();
+		const auto ballPos = ball.GetPosition();
+		const auto velocity = ball.GetVelocity();
+
+		const float dx = ballPos.x - playerPos.x;
+		const float dz = ballPos.z - playerPos.z;
+		const float distanceSq = dx * dx + dz * dz;
+		const float speedSq = velocity.x * velocity.x
+			+ velocity.z * velocity.z;
+
+		if (distanceSq >= leaveDistance * leaveDistance)
+		{
+			m_firstTouchBallLeftFeet = true;
+		}
+
+		const bool canReach = distanceSq <= reachDistance * reachDistance;
+		const bool ballStopped = speedSq <= stoppedSpeed * stoppedSpeed;
+
+		if (canReach && (m_firstTouchBallLeftFeet || ballStopped))
+		{
+			m_isChasingFirstTouch = false;
+			m_firstTouchBallLeftFeet = false;
+		}
+
+		return;
+	}
+
+	if (m_firstTouchRemaining > 0.0f)
+	{
+		m_firstTouchRemaining = std::max(
+			0.0f, m_firstTouchRemaining - elapsedTime);
+		return;
+	}
 
 	//ç°ÇæÇØ
 	{
@@ -48,6 +87,7 @@ void DribbleController::UpdateDribble(
 		m_hasPreviousPhase = true;
 		return;
 	}
+
 
 	if (direction.x * direction.x +
 		direction.z * direction.z <= 0.000001f)
@@ -164,5 +204,25 @@ DirectX::XMFLOAT3 DribbleController::GetPlayerMoveDirection(const DirectX::XMFLO
 	}
 
 	return m_hasPreviousPhase ? m_dribbleDirection : inputDirection;
+}
+
+void DribbleController::BeginFirstTouch(
+	SoccerBall& ball, 
+	const DirectX::XMFLOAT3& inputDirection)
+{
+	constexpr float firstTouchDuration = 0.12f;
+	constexpr float retainedSpeedRatio = 0.25f;
+	constexpr float maxFirstTouchSpeed = 1.5f;
+
+	const auto velocity = ball.GetVelocity();
+	const float incomingSpeed = std::sqrtf(velocity.x * velocity.x + velocity.z * velocity.z);
+
+	const float touchSpeed = std::min(incomingSpeed * retainedSpeedRatio, maxFirstTouchSpeed);
+
+	constexpr float firstTouchSpeed = 3.0f;
+
+	ball.Kick({ inputDirection.x * firstTouchSpeed,0.0f,inputDirection.z * firstTouchSpeed });
+
+	m_isChasingFirstTouch = true;
 }
 

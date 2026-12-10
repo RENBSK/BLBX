@@ -19,11 +19,14 @@ public:
 
     DirectX::XMFLOAT3 GetPlayerMoveDirection(const DirectX::XMFLOAT3& inputDirection) const;
 
+    void BeginFirstTouch(SoccerBall& ball, const DirectX::XMFLOAT3& inputDirection);
+
     void Reset()
     {
         m_hasPreviousPhase = false;
         m_previousPhase = 0.0f;
         m_dribbleDirection = {};
+        m_firstTouchRemaining = 0.0f;
     }
 private:
     // アニメーション内のタッチタイミング
@@ -44,5 +47,10 @@ private:
 
     float m_dribbleDistance = 0.15f;
     DirectX::XMFLOAT3 m_dribbleDirection{};
+
+    float m_firstTouchRemaining = 0.0f;
+
+    bool m_isChasingFirstTouch = false;
+    bool m_firstTouchBallLeftFeet = false;
 };
 

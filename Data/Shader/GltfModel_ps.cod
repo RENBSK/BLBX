@@ -149,7 +149,7 @@ dcl_temps 8
 //   v5.x <- is_front_face; 
 //   o0.x <- <main return value>.x; o0.y <- <main return value>.y; o0.z <- <main return value>.z; o0.w <- <main return value>.w
 //
-#line 76 "C:\Users\2240216\Desktop\libraries\BLBX\BLBX\Src\BLBX\Shader\3D\GltfModel_ps.hlsl"
+#line 76 "C:\Users\2240216\Desktop\BLBX\BLBX\BLBX\Src\BLBX\Shader\3D\GltfModel_ps.hlsl"
 mov r0.x, l(2.200000)  // r0.x <- GAMMA
 
 #line 78
@@ -334,13 +334,13 @@ if_nz r0.x
 #line 178
   nop 
 
-#line 59 "C:\Users\2240216\Desktop\libraries\BLBX\BLBX\Src\BLBX\Shader\PBR\BRDF.hlsli"
+#line 59 "C:\Users\2240216\Desktop\BLBX\BLBX\BLBX\Src\BLBX\Shader\PBR\BRDF.hlsli"
   nop 
 
-#line 179 "C:\Users\2240216\Desktop\libraries\BLBX\BLBX\Src\BLBX\Shader\3D\GltfModel_ps.hlsl"
+#line 179 "C:\Users\2240216\Desktop\BLBX\BLBX\BLBX\Src\BLBX\Shader\3D\GltfModel_ps.hlsl"
   nop 
 
-#line 47 "C:\Users\2240216\Desktop\libraries\BLBX\BLBX\Src\BLBX\Shader\PBR\BRDF.hlsli"
+#line 47 "C:\Users\2240216\Desktop\BLBX\BLBX\BLBX\Src\BLBX\Shader\PBR\BRDF.hlsli"
   nop 
 
 #line 48
@@ -349,28 +349,28 @@ if_nz r0.x
 #line 49
   nop 
 
-#line 180 "C:\Users\2240216\Desktop\libraries\BLBX\BLBX\Src\BLBX\Shader\3D\GltfModel_ps.hlsl"
+#line 180 "C:\Users\2240216\Desktop\BLBX\BLBX\BLBX\Src\BLBX\Shader\3D\GltfModel_ps.hlsl"
 endif 
 
 #line 182
 nop 
 
-#line 69 "C:\Users\2240216\Desktop\libraries\BLBX\BLBX\Src\BLBX\Shader\PBR\BRDF.hlsli"
+#line 69 "C:\Users\2240216\Desktop\BLBX\BLBX\BLBX\Src\BLBX\Shader\PBR\BRDF.hlsli"
 nop 
 
 #line 71
 nop 
 
-#line 183 "C:\Users\2240216\Desktop\libraries\BLBX\BLBX\Src\BLBX\Shader\3D\GltfModel_ps.hlsl"
+#line 183 "C:\Users\2240216\Desktop\BLBX\BLBX\BLBX\Src\BLBX\Shader\3D\GltfModel_ps.hlsl"
 nop 
 
-#line 92 "C:\Users\2240216\Desktop\libraries\BLBX\BLBX\Src\BLBX\Shader\PBR\BRDF.hlsli"
+#line 92 "C:\Users\2240216\Desktop\BLBX\BLBX\BLBX\Src\BLBX\Shader\PBR\BRDF.hlsli"
 nop 
 
 #line 95
 nop 
 
-#line 203 "C:\Users\2240216\Desktop\libraries\BLBX\BLBX\Src\BLBX\Shader\3D\GltfModel_ps.hlsl"
+#line 203 "C:\Users\2240216\Desktop\BLBX\BLBX\BLBX\Src\BLBX\Shader\3D\GltfModel_ps.hlsl"
 mul r0.x, r0.w, l(0.250000)
 add r0.x, r0.x, l(0.750000)  // r0.x <- brightnessK
 
