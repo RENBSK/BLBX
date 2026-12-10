@@ -301,14 +301,14 @@
       <PreprocessorDefinitions>_DEBUG;USE_IMGUI;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
       <LanguageStandard>stdcpp17</LanguageStandard>
-      <AdditionalIncludeDirectories>.\Src\BLBX;.\external;C:\Program Files\Autodesk\FBX\FBX SDK\2020.3.1\include;.\external\DirectXTK-main\Inc;.\external\DirectXTex-main\DirectXTex;.\external\ImGui\ImGui;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>.\Src\BLBX;.\external;.\external\DirectXTK-main\Inc;.\external\DirectXTex-main\DirectXTex;.\external\ImGui\ImGui;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <MultiProcessorCompilation>true</MultiProcessorCompilation>
     </ClCompile>
     <Link>
       <SubSystem>Windows</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
-      <AdditionalLibraryDirectories>C:\Program Files\Autodesk\FBX\FBX SDK\2020.3.1\lib\vs2019\x64\debug;.\external\DirectXTK-main\Bin\Desktop_2019\x64\Debug;C:\Users\2240216\Desktop\libraries\BLBX\BLBX\external\DirectXTex-main\DirectXTex\Bin\Desktop_2022\x64\Debug;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
-      <AdditionalDependencies>d3d11.lib;dxgi.lib;DirectXTK.lib;%(AdditionalDependencies);zlib-md.lib;libxml2-md.lib;libfbxsdk-md.lib;xinput.lib;DirectXTex.lib</AdditionalDependencies>
+      <AdditionalLibraryDirectories>.\external\DirectXTK-main\Bin\Desktop_2019\x64\Debug;$(ProjectDir)external\DirectXTex-main\DirectXTex\Bin\Desktop_2022\x64\$(Configuration);%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <AdditionalDependencies>d3d11.lib;dxgi.lib;DirectXTK.lib;%(AdditionalDependencies);xinput.lib;DirectXTex.lib</AdditionalDependencies>
     </Link>
     <FxCompile>
       <ObjectFileOutput>Data\Shader\%(Filename).cso</ObjectFileOutput>

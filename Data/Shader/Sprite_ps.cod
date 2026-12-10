@@ -42,7 +42,7 @@
     dcl t1.xy  // pin<8,9>
     dcl_2d s0
 
-#line 9 "C:\Users\2240216\Desktop\libraries\BLBX\BLBX\Src\BLBX\Shader\2D\Sprite_ps.hlsl"
+#line 9 "C:\Users\2240216\Desktop\BLBX\BLBX\BLBX\Src\BLBX\Shader\2D\Sprite_ps.hlsl"
     texld r0, t1, s0  // ::color<0,1,2,3>
     mov r0.w, r0.w  // ::alpha<0>
 
@@ -74,7 +74,7 @@ dcl_temps 2
 //   v2.x <- pin.texcoord.x; v2.y <- pin.texcoord.y; 
 //   o0.x <- <main return value>.x; o0.y <- <main return value>.y; o0.z <- <main return value>.z; o0.w <- <main return value>.w
 //
-#line 9 "C:\Users\2240216\Desktop\libraries\BLBX\BLBX\Src\BLBX\Shader\2D\Sprite_ps.hlsl"
+#line 9 "C:\Users\2240216\Desktop\BLBX\BLBX\BLBX\Src\BLBX\Shader\2D\Sprite_ps.hlsl"
 sample r0.xyzw, v2.xyxx, t0.xyzw, s2  // r0.x <- color.x; r0.y <- color.y; r0.z <- color.z; r0.w <- color.w
 
 #line 10

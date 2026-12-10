@@ -63,7 +63,7 @@
     dcl_texcoord2 v2  // input<7,8>
     dcl_texcoord3 v3  // input<9>
 
-#line 7 "C:\Users\2240216\Desktop\libraries\BLBX\BLBX\Src\BLBX\Shader\2D\Shape2D_vs.hlsl"
+#line 7 "C:\Users\2240216\Desktop\BLBX\BLBX\BLBX\Src\BLBX\Shader\2D\Shape2D_vs.hlsl"
     mul r0, v0.x, c1
     mul r1, v0.y, c2
     add r0, r0, r1
@@ -107,7 +107,7 @@ dcl_temps 3
 //   o1.x <- <main return value>.col.x; o1.y <- <main return value>.col.y; o1.z <- <main return value>.col.z; o1.w <- <main return value>.col.w; 
 //   o0.x <- <main return value>.pos.x; o0.y <- <main return value>.pos.y; o0.z <- <main return value>.pos.z; o0.w <- <main return value>.pos.w
 //
-#line 7 "C:\Users\2240216\Desktop\libraries\BLBX\BLBX\Src\BLBX\Shader\2D\Shape2D_vs.hlsl"
+#line 7 "C:\Users\2240216\Desktop\BLBX\BLBX\BLBX\Src\BLBX\Shader\2D\Shape2D_vs.hlsl"
 mul r0.xyzw, v0.xxxx, cb0[0].xyzw
 mul r1.xyzw, v0.yyyy, cb0[1].xyzw
 add r0.xyzw, r0.xyzw, r1.xyzw

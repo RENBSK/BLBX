@@ -27,7 +27,7 @@
     dcl t0  // input<4,5,6,7>
     dcl t1.xyz  // input<8,9,10>
 
-#line 6 "C:\Users\2240216\Desktop\libraries\BLBX\BLBX\Src\BLBX\Shader\2D\Shape2D_ps.hlsl"
+#line 6 "C:\Users\2240216\Desktop\BLBX\BLBX\BLBX\Src\BLBX\Shader\2D\Shape2D_ps.hlsl"
     mov r0.w, -t1.z
     add r0.x, r0.w, c0.x
     cmp r0.x, r0.x, c0.y, c0.z
@@ -65,7 +65,7 @@ dcl_temps 1
 //   v2.x <- input.uv.x; v2.y <- input.uv.y; v2.z <- input.type; 
 //   o0.x <- <main return value>.x; o0.y <- <main return value>.y; o0.z <- <main return value>.z; o0.w <- <main return value>.w
 //
-#line 6 "C:\Users\2240216\Desktop\libraries\BLBX\BLBX\Src\BLBX\Shader\2D\Shape2D_ps.hlsl"
+#line 6 "C:\Users\2240216\Desktop\BLBX\BLBX\BLBX\Src\BLBX\Shader\2D\Shape2D_ps.hlsl"
 lt r0.x, l(0.500000), v2.z
 if_nz r0.x
 

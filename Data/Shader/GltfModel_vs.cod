@@ -95,7 +95,7 @@ dcl_temps 12
 //   o1.x <- <main return value>.w_position.x; o1.y <- <main return value>.w_position.y; o1.z <- <main return value>.w_position.z; o1.w <- <main return value>.w_position.w; 
 //   o0.x <- <main return value>.position.x; o0.y <- <main return value>.position.y; o0.z <- <main return value>.position.z; o0.w <- <main return value>.position.w
 //
-#line 5 "C:\Users\2240216\Desktop\libraries\BLBX\BLBX\Src\BLBX\Shader\3D\GltfModel_vs.hlsl"
+#line 5 "C:\Users\2240216\Desktop\BLBX\BLBX\BLBX\Src\BLBX\Shader\3D\GltfModel_vs.hlsl"
 mov r0.x, v2.w  // r0.x <- sigma
 
 #line 7

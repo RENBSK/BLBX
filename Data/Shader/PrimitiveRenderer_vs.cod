@@ -56,7 +56,7 @@
     dcl_texcoord v0  // vin<0,1,2,3>
     dcl_texcoord1 v1  // vin<4,5,6,7>
 
-#line 6 "C:\Users\2240216\Desktop\libraries\BLBX\BLBX\Src\BLBX\Shader\3D\PrimitiveRenderer_vs.hlsl"
+#line 6 "C:\Users\2240216\Desktop\BLBX\BLBX\BLBX\Src\BLBX\Shader\3D\PrimitiveRenderer_vs.hlsl"
     mul r0, v0.x, c1
     mul r1, v0.y, c2
     add r0, r0, r1
@@ -88,7 +88,7 @@ dcl_temps 2
 //   o1.x <- <main return value>.color.x; o1.y <- <main return value>.color.y; o1.z <- <main return value>.color.z; o1.w <- <main return value>.color.w; 
 //   o0.x <- <main return value>.position.x; o0.y <- <main return value>.position.y; o0.z <- <main return value>.position.z; o0.w <- <main return value>.position.w
 //
-#line 6 "C:\Users\2240216\Desktop\libraries\BLBX\BLBX\Src\BLBX\Shader\3D\PrimitiveRenderer_vs.hlsl"
+#line 6 "C:\Users\2240216\Desktop\BLBX\BLBX\BLBX\Src\BLBX\Shader\3D\PrimitiveRenderer_vs.hlsl"
 mul r0.xyzw, v0.xxxx, cb0[0].xyzw
 mul r1.xyzw, v0.yyyy, cb0[1].xyzw
 add r0.xyzw, r0.xyzw, r1.xyzw
